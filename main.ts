@@ -32,7 +32,7 @@ function buildWaitTrial(
     block_id: blockId,
     trial_index: meta.trial_index,
     condition: meta.condition
-  });
+  }).excludeFromReduced();
   trial.unit(unitLabel).addStim(...stimInputs).waitAndContinue();
   return trial.build();
 }
@@ -42,10 +42,15 @@ export async function run(root: HTMLElement): Promise<void> {
   const settings = TaskSettings.from_dict(parsed.task_config);
   const subInfo = new SubInfo(parsed.subform_config);
   const stimBank = new StimBank(parsed.stim_config);
-  const controller = Controller.from_dict(parsed.controller_config);
 
   settings.triggers = parsed.trigger_config;
   settings.controller = parsed.controller_config;
+  if (settings.key_list.join(",") !== "f,j") {
+    throw new Error("Baseline instructions require F to accept and J to reject");
+  }
+  if (settings.total_trials !== settings.total_blocks * settings.trials_per_block) {
+    throw new Error("Inconsistent trial counts");
+  }
 
   await mountTaskApp({
     root,
@@ -57,6 +62,7 @@ export async function run(root: HTMLElement): Promise<void> {
     stimBank,
     buildTrials: (): CompiledTrial[] => {
       reset_trial_counter();
+      const controller = Controller.from_dict({...parsed.controller_config, seed:settings.overall_seed});
       const compiledTrials: CompiledTrial[] = [];
       const trialPerBlock = Math.max(1, Number(settings.trial_per_block ?? settings.trials_per_block ?? 1));
       const totalBlocks = Math.max(1, Number(settings.total_blocks ?? 1));
@@ -77,16 +83,14 @@ export async function run(root: HTMLElement): Promise<void> {
             seconds: 3,
             block_id: blockId,
             trial_id_prefix: `countdown_${blockId}`,
-            stim: { color: "black", height: 3.5 }
-          })
+            stim: { color: "black", height: 48 }
+          }).map(trial => ({ ...trial, exclude_from_reduced: true }))
         );
 
         const plannedConditions = controller.prepare_block({
           block_idx: blockIndex,
           n_trials: trialPerBlock,
-          conditions: (Array.isArray(settings.conditions) ? settings.conditions : ["fair", "unfair", "very_unfair"]).map(
-            String
-          )
+          conditions: settings.conditions
         });
 
         plannedConditions.forEach((condition, trialIndex) => {
@@ -96,6 +100,10 @@ export async function run(root: HTMLElement): Promise<void> {
             trial_index: trialIndex,
             condition: "ultimatum"
           });
+          trial.setTrialState("subject_id", settings.subject_id);
+          trial.setTrialState("run_mode", settings.preview_mode === "demo" ? "demo" : "human");
+          trial.setTrialState("schedule_seed", controller.seed);
+          trial.setTrialState("block_idx", blockIndex);
           run_trial(trial, condition, {
             settings,
             stimBank,
@@ -121,7 +129,8 @@ export async function run(root: HTMLElement): Promise<void> {
                 return stimBank.get_and_format("block_break", {
                   block_num: blockIndex + 1,
                   total_blocks: settings.total_blocks,
-                  accept_rate: summary.accept_rate,
+                  accept_rate: summary.accept_rate === null ? "—" : (100 * summary.accept_rate).toFixed(1) + "%",
+                  timeouts: summary.timeouts,
                   block_earned: summary.block_earned,
                   total_earned: summary.total_earned
                 });

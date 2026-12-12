@@ -241,7 +241,8 @@ export function run_trial(
     helpers.setTrialState("accepted", accepted);
     helpers.setTrialState("rejected", rejected);
     helpers.setTrialState("timed_out", timedOut);
-    helpers.setTrialState("choice_rt", snapshot.units.offer_decision?.rt ?? null);
+    helpers.setTrialState("choice_rt", timedOut ? null : snapshot.units.offer_decision?.rt ?? null);
+    helpers.setTrialState("proposer_earned", accepted ? parsed.proposer_share : 0);
     helpers.setTrialState("earned", earned);
     helpers.setTrialState("total_earned", totalEarned);
     helpers.setTrialState("feedback_delta", earned);

@@ -1,64 +1,57 @@
 subinfo_fields:
-  - name: subject_id
-    type: int
-    constraints:
-      min: 101
-      max: 999
-      digits: 3
-  - name: subname
-    type: string
-  - name: age
-    type: int
-    constraints:
-      min: 5
-      max: 80
-  - name: gender
-    type: choice
-    choices:
-      - Male
-      - Female
-
+- name: subject_id
+  type: int
+  constraints:
+    min: 101
+    max: 999
+    digits: 3
+- name: subname
+  type: string
+- name: age
+  type: int
+  constraints:
+    min: 5
+    max: 80
+- name: gender
+  type: choice
+  choices:
+  - Male
+  - Female
 subinfo_mapping:
   subject_id: 被试编号（3位）
-  subname: 姓名
-  age: 年龄
-  gender: 性别
-  Male: 男
-  Female: 女
   Participant Information: 被试信息
   registration_failed: 注册失败
   registration_successful: 注册成功
-  invalid_input: "{field} 输入无效"
-
+  invalid_input: '{field} 输入无效'
 window:
-  size: [1280, 720]
+  size:
+  - 1280
+  - 720
   units: pix
   screen: 0
   bg_color: gray
-  fullscreen: true
-  fullscreen_lock_escape: true
+  fullscreen: false
   monitor_width_cm: 35.5
   monitor_distance_cm: 60
-
 task:
   task_name: ultimatum_game
   save_path: ./outputs/human
   total_blocks: 3
   total_trials: 72
   trial_per_block: 24
-  conditions: [fair, unfair, very_unfair]
-  key_list: ["f", "j"]
+  conditions:
+  - fair
+  - unfair
+  - very_unfair
+  key_list:
+  - f
+  - j
   seed_mode: same_across_sub
-  overall_seed: 2025
+  overall_seed: 23023
   delta: 1
   language: Chinese
   voice_name: zh-CN-YunyangNeural
   voice_enabled: false
-  input_mode: keyboard
-  hide_cursor: true
-  force_quit_enabled: true
-  force_quit_shortcut: ctrl+q
-
 timing:
   offer_cue_duration: 0.5
   pre_decision_fixation_duration: 0.6
@@ -66,108 +59,119 @@ timing:
   decision_confirmation_duration: 0.6
   payoff_feedback_duration: 1.0
   iti_duration: 0.8
-
 stimuli:
   fixation:
     type: text
-    text: "+"
+    text: +
     color: white
     height: 48
     font: SimHei
-
   instruction_text:
     type: text
-    text: |
-      最后通牒博弈任务
+    text: '最后通牒博弈任务
 
-      你将看到“提议者”给出的分配方案。
-      按 F 接受方案，按 J 拒绝方案。
-      若拒绝，双方都得 0 分。
+
+      你是回应者，每轮将看到预设的 10 分分配方案。
+
+      按 F 接受，双方按方案得分。按 J 拒绝，双方均得 0 分。
+
+      请在方案显示期间作答。超时双方均得 0 分，记为未作答。
+
 
       按空格键开始。
+
+      '
     color: white
     height: 28
     wrapWidth: 980
     font: SimHei
-
   offer_cue:
     type: text
-    text: |
-      对方正在提出分配方案
+    text: '即将显示分配方案
+
       请准备做出决定
+
+      '
     color: white
     height: 34
     wrapWidth: 980
     font: SimHei
-
   offer_panel:
     type: text
-    text: |
-      分配方案
-      对方获得：{proposer_share} 分
-      你获得：{responder_share} 分
+    text: '分配方案
+
+      提议者可得：{proposer_share} 分
+
+      你可得：{responder_share} 分
+
+      '
     color: white
     height: 40
     wrapWidth: 980
     font: SimHei
-
   decision_accept:
     type: text
     text: 你选择了：接受
     color: green
     height: 40
     font: SimHei
-
   decision_reject:
     type: text
     text: 你选择了：拒绝
     color: red
     height: 40
     font: SimHei
-
   decision_timeout:
     type: text
-    text: 未作答，按拒绝处理
+    text: 超时未作答，双方均得 0 分
     color: yellow
     height: 40
     font: SimHei
-
   payoff_feedback:
     type: text
-    text: |
-      本轮你获得：{earned} 分
+    text: '本轮你获得：{earned} 分
+
       当前累计：{total_earned} 分
+
+      '
     color: white
     height: 38
     wrapWidth: 980
     font: SimHei
-
   block_break:
     type: text
-    text: |
-      第 {block_num}/{total_blocks} 区块结束
-      接受率：{accept_rate:.1%}
+    text: '第 {block_num}/{total_blocks} 区块结束
+
+      已作答试次的接受率：{accept_rate}
+
+      未作答：{timeouts} 次
+
       本区块收益：{block_earned} 分
+
       累计收益：{total_earned} 分
 
+
       按空格键继续。
+
+      '
     color: white
     height: 28
     wrapWidth: 980
     font: SimHei
-
   good_bye:
     type: text
-    text: |
-      任务结束
+    text: '任务结束
+
       最终收益：{total_earned} 分
 
+
       按空格键退出。
+
+      '
     color: white
     height: 30
     wrapWidth: 980
     font: SimHei
-
 triggers:
   map:
     exp_onset: 1
@@ -188,19 +192,14 @@ triggers:
     decision_confirmation_onset: 52
     payoff_feedback_onset: 53
     iti_onset: 60
-
   driver:
     type: mock
     print_codes: true
-
   timing:
     post_delay_ms: 1
-
   policy:
     strict: false
-
 controller:
-  seed: 23023
   enable_logging: true
   offer_profiles:
     fair:

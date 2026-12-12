@@ -27,22 +27,25 @@ export interface DecisionRecord {
   total_earned: number;
 }
 
-function normalizeProfiles(raw: Record<string, Partial<OfferProfile>>): Record<string, OfferProfile> {
-  const profiles: Record<string, OfferProfile> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    const proposerShare = Number(value.proposer_share ?? 5);
-    const responderShare = Number(value.responder_share ?? 5);
-    if (proposerShare < 0 || responderShare < 0) {
-      throw new Error(`offer shares must be >=0 for condition '${key}'`);
-    }
-    profiles[String(key)] = {
-      label: String(value.label ?? key),
-      proposer_share: proposerShare,
-      responder_share: responderShare
-    };
+const OFFERS: Record<string, [number, number]> = { fair:[5,5], unfair:[7,3], very_unfair:[9,1] };
+
+export function validateOffer(name: string, proposer: unknown, responder: unknown): void {
+  const pair = OFFERS[name];
+  if (!Array.isArray(pair) || pair[0] !== proposer || pair[1] !== responder) {
+    throw new Error("Invalid baseline offer for " + name);
   }
-  if (Object.keys(profiles).length === 0) {
-    throw new Error("controller.offer_profiles must be a non-empty mapping");
+}
+
+function normalizeProfiles(raw: Record<string, Partial<OfferProfile>>): Record<string, OfferProfile> {
+  if (Object.keys(raw).length !== 3) throw new Error("Expected three offer profiles");
+  const profiles: Record<string, OfferProfile> = {};
+  for (const [name, spec] of Object.entries(raw)) {
+    validateOffer(name, spec.proposer_share, spec.responder_share);
+    profiles[name] = {
+      proposer_share: Number(spec.proposer_share),
+      responder_share: Number(spec.responder_share),
+      label: String(spec.label ?? name)
+    };
   }
   return profiles;
 }
@@ -88,15 +91,12 @@ export class Controller {
   }
 
   prepare_block(args: { block_idx: number; n_trials: number; conditions: string[] }): string[] {
-    const nTrials = Math.max(0, Math.trunc(args.n_trials));
-    if (nTrials <= 0) {
-      return [];
-    }
-    const validConditions = (Array.isArray(args.conditions) ? args.conditions : [])
-      .map(String)
-      .filter((condition) => this.profiles[condition] != null);
-    if (validConditions.length === 0) {
-      throw new Error("No valid ultimatum conditions available.");
+    const nTrials = args.n_trials;
+    const validConditions = args.conditions;
+    if (!Number.isInteger(nTrials) || nTrials < 1 || nTrials % 3 ||
+        validConditions.length !== 3 || new Set(validConditions).size !== 3 ||
+        validConditions.some(name => !Object.prototype.hasOwnProperty.call(this.profiles, name))) {
+      throw new Error("Expected balanced fair, unfair and very_unfair offers");
     }
 
     const scheduled: string[] = [];
